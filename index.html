@@ -31,6 +31,7 @@ form button{width:100%;padding:13px;border-radius:10px;border:0;margin-top:8px;b
 form .p{background:var(--ac);color:var(--on);font-weight:600}form .d{color:var(--rd)}
 </style></head><body><div id="app"></div>
 <script>
+onerror=m=>alert('Fehler: '+m);
 const $=s=>document.querySelector(s),T=['Service','Reparatur','TÜV/HU','Reifen','Sonstiges'];
 let S;try{S=JSON.parse(localStorage.getItem('wb')||'{"v":[]}')}catch{S={v:[]}}
 let scr=null;
@@ -51,7 +52,7 @@ function R(){const v=V(scr);$('#app').innerHTML='<main>'+(v?car(v):home())+'</ma
 const home=()=>`<h1>Werkstattbuch</h1>${S.v.map(v=>{const n=v.rem.filter(r=>st(v,r)=='o').length;
 return `<div class=c onclick="go('${v.id}')"><div><b>${esc(v.name)}</b><div class=mu>${esc(v.plate)} ${km(curKm(v))}</div></div>${n?`<span class=r style="color:var(--rd)">${n} überfällig</span>`:''}</div>`}).join('')||'<p class=mu>Noch kein Auto angelegt. Tippe unten auf „Auto hinzufügen“.</p>'}
 <h2>Datensicherung</h2><div class=row><button class=b onclick=exp()>Backup speichern</button><button class=b onclick=imp()>Backup laden</button></div>
-<button class=fab onclick=carF()>Auto hinzufügen</button>`;
+<p class=mu>Version 3</p><button class=fab onclick=carF()>Auto hinzufügen</button>`;
 const car=v=>{const tot=v.recs.reduce((a,r)=>a+(+r.c||0),0);
 return `<p><a href="#" onclick="go(null);return false">‹ Alle Autos</a></p><h1>${esc(v.name)}</h1>
 <div class=mu>${esc(v.plate)} ${km(curKm(v))} · Gesamtkosten ${eur(tot)}</div>
@@ -69,7 +70,7 @@ function form(title,F,vals,ok,del){
  m.querySelector('form').onsubmit=e=>{e.preventDefault();try{const o=Object.fromEntries(new FormData(e.target));F.forEach(([k,,t])=>{if(t=='number')o[k]=num(o[k])});ok(o);done()}catch(err){alert('Speichern fehlgeschlagen: '+err.message)}};
  m.querySelector('#x').onclick=()=>m.remove();
  if(del)m.querySelector('#del').onclick=()=>confirm('Wirklich löschen?')&&(del(),done());
- m.onclick=e=>e.target==m&&m.remove();
+
  document.body.append(m)}
 function carF(id){const v=id&&V(id);
  form(v?'Auto bearbeiten':'Neues Auto',[['name','Name (z. B. Polo 6R)','text'],['plate','Kennzeichen','text'],['km','Aktueller km-Stand','number']],v||{},
