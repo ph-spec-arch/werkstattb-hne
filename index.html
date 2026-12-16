@@ -31,6 +31,7 @@ form button{width:100%;padding:13px;border-radius:10px;border:0;margin-top:8px;b
 form .p{background:var(--ac);color:var(--on);font-weight:600}form .d{color:var(--rd)}
 </style></head><body><div id="app"></div>
 <script>
+onerror=m=>alert('Fehler: '+m);
 const $=s=>document.querySelector(s),T=['Service','Reparatur','TÜV/HU','Reifen','Sonstiges'];
 let S;try{S=JSON.parse(localStorage.getItem('wb')||'{"v":[]}')}catch{S={v:[]}}
 let scr=null;
@@ -51,7 +52,7 @@ function R(){const v=V(scr);$('#app').innerHTML='<main>'+(v?car(v):home())+'</ma
 const home=()=>`<h1>Werkstattbuch</h1>${S.v.map(v=>{const n=v.rem.filter(r=>st(v,r)=='o').length;
 return `<div class=c onclick="go('${v.id}')"><div><b>${esc(v.name)}</b><div class=mu>${esc(v.plate)} ${km(curKm(v))}</div></div>${n?`<span class=r style="color:var(--rd)">${n} überfällig</span>`:''}</div>`}).join('')||'<p class=mu>Noch kein Auto angelegt. Tippe unten auf „Auto hinzufügen“.</p>'}
 <h2>Datensicherung</h2><div class=row><button class=b onclick=exp()>Backup speichern</button><button class=b onclick=imp()>Backup laden</button></div>
-<button class=fab onclick=carF()>Auto hinzufügen</button>`;
+<p class=mu>Version 4</p><button class=fab onclick=carF()>Auto hinzufügen</button>`;
 const car=v=>{const tot=v.recs.reduce((a,r)=>a+(+r.c||0),0);
 return `<p><a href="#" onclick="go(null);return false">‹ Alle Autos</a></p><h1>${esc(v.name)}</h1>
 <div class=mu>${esc(v.plate)} ${km(curKm(v))} · Gesamtkosten ${eur(tot)}</div>
@@ -62,13 +63,16 @@ return `<p><a href="#" onclick="go(null);return false">‹ Alle Autos</a></p><h1
 <button class=fab onclick="recF('${v.id}')">Eintrag hinzufügen</button>`};
 function form(title,F,vals,ok,del){
  const m=document.createElement('div');m.className='m';
- m.innerHTML=`<form><h3>${title}</h3>${F.map(([k,l,t,o])=>`<label>${l}${t=='select'?`<select name=${k}>${o.map(x=>`<option ${vals[k]==x?'selected':''}>${x}</option>`).join('')}</select>`:`<input name=${k} type=${t} ${t=='number'?'step=any inputmode=decimal':''} value="${esc(vals[k])}">`}</label>`).join('')}
- <button class=p>Speichern</button>${del?'<button type=button class=d id=del>Löschen</button>':''}<button type=button id=x>Abbrechen</button></form>`;
+ m.innerHTML=`<form novalidate><h3>${title}</h3>${F.map(([k,l,t,o])=>`<label>${l}${t=='select'?`<select name=${k}>${o.map(x=>`<option ${vals[k]==x?'selected':''}>${x}</option>`).join('')}</select>`:`<input name=${k} type=${t=='number'?'text':t} ${t=='number'?'inputmode=decimal autocomplete=off':''} value="${esc(vals[k])}">`}</label>`).join('')}
+ <button type=button class=p id=sv>Speichern</button>${del?'<button type=button class=d id=del>Löschen</button>':''}<button type=button id=x>Abbrechen</button></form>`;
  const done=()=>{m.remove();save();R()};
- m.querySelector('form').onsubmit=e=>{e.preventDefault();ok(Object.fromEntries(new FormData(e.target)));done()};
+ const num=x=>{x=String(x).trim().replace(/[\s€]|km/g,'');if(x==='')return'';if(x.includes(','))x=x.replace(/\./g,'').replace(',','.');else if(/^\d{1,3}(\.\d{3})+$/.test(x))x=x.replace(/\./g,'');const n=parseFloat(x);return isNaN(n)?'':n};
+ const submit=()=>{const b=m.querySelector('#sv');b.textContent='Speichere…';try{const o=Object.fromEntries(new FormData(m.querySelector('form')));F.forEach(([k,,t])=>{if(t=='number')o[k]=num(o[k])});ok(o);done()}catch(err){b.textContent='Speichern';alert('Speichern fehlgeschlagen: '+err.message)}};
+ m.querySelector('form').onsubmit=e=>{e.preventDefault();submit()};
+ m.querySelector('#sv').onclick=submit;
  m.querySelector('#x').onclick=()=>m.remove();
  if(del)m.querySelector('#del').onclick=()=>confirm('Wirklich löschen?')&&(del(),done());
- m.onclick=e=>e.target==m&&m.remove();
+
  document.body.append(m)}
 function carF(id){const v=id&&V(id);
  form(v?'Auto bearbeiten':'Neues Auto',[['name','Name (z. B. Polo 6R)','text'],['plate','Kennzeichen','text'],['km','Aktueller km-Stand','number']],v||{},
